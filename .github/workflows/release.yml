@@ -15,6 +15,9 @@ jobs:
   build:
     name: Validate and build release assets
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
     outputs:
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
@@ -46,6 +49,22 @@ jobs:
             echo "prerelease=true" >> "${GITHUB_OUTPUT}"
           else
             echo "prerelease=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Require a successful macOS test on the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CHECK_NAME: test (macos-15, 3.13)
+        shell: bash
+        run: |
+          conclusions="$(gh api --method GET \
+            "repos/${GH_REPO}/commits/${GITHUB_SHA}/check-runs" \
+            -f check_name="${CHECK_NAME}" -F per_page=100 \
+            --jq '.check_runs[] | select(.app.slug == "github-actions") | .conclusion')"
+          if ! grep -qx success <<< "${conclusions}"; then
+            echo "::error::no successful '${CHECK_NAME}' check run on ${GITHUB_SHA}; rerun it in the CI run on main, then rerun this workflow"
+            exit 1
           fi
 
       - name: Run the standard validation gate

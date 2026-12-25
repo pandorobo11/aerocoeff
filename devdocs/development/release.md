@@ -7,7 +7,10 @@ PyPI release is out of scope.
 
 1. Open a pull request that sets `[project] version` in `pyproject.toml` to the
    new version, and merge it after `CI gate` passes.
-2. Tag the merged commit on `main` and push the tag:
+2. Wait until `test (macos-15, 3.13)` succeeds in the CI run for the merged commit
+   on `main`. `CI gate` does not cover it, because GitHub often has no free macOS
+   arm64 runner; if that happens, rerun the failed job.
+3. Tag the merged commit on `main` and push the tag:
 
    ```bash
    git fetch origin main
@@ -15,9 +18,9 @@ PyPI release is out of scope.
    git push origin v0.1.0
    ```
 
-3. The `Release` workflow then:
+4. The `Release` workflow then:
    - rejects the tag unless it equals `v` + the project version and points to a
-     commit on `main`;
+     commit on `main` with a successful macOS test;
    - runs `scripts/check.py` (standard) and installs the built wheel into a
      clean environment;
    - creates the GitHub Release with generated notes and the `dist/` files.

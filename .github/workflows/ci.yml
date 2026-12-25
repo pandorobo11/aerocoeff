@@ -50,10 +50,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.12", "3.13", "3.14"]
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &test-steps
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
@@ -68,6 +68,18 @@ jobs:
       - name: Tests
         timeout-minutes: 10
         run: uv run --no-sync pytest --cov --cov-report=term
+
+  # GitHub often has no free macOS arm64 runner and then fails the job after about
+  # 15 minutes. This job is therefore not required for merging, but release.yml
+  # requires it on the tagged commit.
+  test-macos:
+    name: test (${{ matrix.os }}, ${{ matrix.python-version }})
+    strategy:
+      matrix:
+        os: [macos-15]
+        python-version: ["3.13"]
+    runs-on: ${{ matrix.os }}
+    steps: *test-steps
 
   # The single required status check; fail closed even if a prerequisite is skipped.
   gate:
